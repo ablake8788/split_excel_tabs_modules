@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel Splitter</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #16161d;
+    --surface2: #1e1e28;
+    --border: #2a2a38;
+    --border2: #3a3a50;
+    --accent: #4ade80;
+    --accent2: #22c55e;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-mark svg { width: 18px; height: 18px; }
+  .logo-text { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+  .header-sub { font-size: 12px; color: var(--muted); margin-left: auto; font-family: var(--mono); }
+
+  /* Layout */
+  main { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
+
+  /* Drop zone */
+  .drop-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface);
+    position: relative;
+    margin-bottom: 28px;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: #16201a;
+  }
+  .drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon { margin-bottom: 12px; }
+  .drop-icon svg { width: 40px; height: 40px; stroke: var(--muted); }
+  .drop-title { font-size: 16px; font-weight: 500; margin-bottom: 4px; }
+  .drop-sub { font-size: 13px; color: var(--muted); }
+  .drop-file-name {
+    display: none;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    margin-top: 10px;
+    padding: 6px 14px;
+    background: #0d1f13;
+    border-radius: 99px;
+    display: inline-block;
+  }
+
+  /* Sheet preview */
+  #sheet-preview {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 28px;
+  }
+  .preview-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+  .sheet-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sheet-pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 99px;
+    color: var(--text);
+  }
+
+  /* Options grid */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .field select, .field input[type=text] {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+  .field select:focus, .field input[type=text]:focus {
+    border-color: var(--accent);
+  }
+  .field .hint { font-size: 11px; color: var(--muted); }
+
+  /* Split button */
+  #split-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #0a1a10;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+    margin-bottom: 28px;
+  }
+  #split-btn:hover { background: var(--accent2); transform: translateY(-1px); }
+  #split-btn:active { transform: translateY(0); }
+  #split-btn:disabled { background: var(--border2); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* Progress */
+  #progress-bar-wrap {
+    display: none;
+    height: 3px;
+    background: var(--border);
+    border-radius: 3px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  #progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  /* Results */
+  #results { display: none; }
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .results-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .results-stats { display: flex; gap: 12px; }
+  .stat {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 99px;
+  }
+  .stat-ok { background: #0d1f13; color: var(--accent); border: 1px solid #1a3d22; }
+  .stat-fail { background: #1f0d0d; color: var(--danger); border: 1px solid #3d1a1a; }
+
+  .result-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+  .result-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    animation: fadeIn 0.3s ease forwards;
+    opacity: 0;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .result-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .result-dot-ok { background: var(--accent); }
+  .result-dot-fail { background: var(--danger); }
+  .result-sheet { color: var(--text); flex: 1; }
+  .result-file { color: var(--muted); font-size: 11px; }
+  .result-err { color: var(--danger); font-size: 11px; }
+
+  #download-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--surface2);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  #download-btn:hover { background: #0d1f13; }
+
+  /* Error banner */
+  #error-banner {
+    display: none;
+    background: #1f0d0d;
+    border: 1px solid #3d1a1a;
+    border-radius: 8px;
+    color: var(--danger);
+    padding: 12px 16px;
+    font-size: 13px;
+    margin-bottom: 16px;
+    font-family: var(--mono);
+  }
+
+  /* File name tag */
+  #file-tag {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: #0d1f13;
+    border: 1px solid #1a3d22;
+    border-radius: 99px;
+    padding: 5px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin: 10px auto 0;
+    width: fit-content;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#0a1a10" stroke-width="2.5" stroke-linecap="round">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="12" y1="18" x2="12" y2="12"/>
+      <line x1="9" y1="15" x2="15" y2="15"/>
+    </svg>
+  </div>
+  <span class="logo-text">excel<span>.</span>splitter</span>
+  <span class="header-sub">multi-tab → separate files</span>
+</header>
+
+<main>
+
+  <!-- Drop Zone -->
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="file-input" accept=".xlsx">
+    <div class="drop-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </div>
+    <p class="drop-title">Drop your Excel file here</p>
+    <p class="drop-sub">or click to browse — .xlsx files only</p>
+    <div id="file-tag">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>
+      <span id="file-tag-name"></span>
+    </div>
+  </div>
+
+  <!-- Sheet Preview -->
+  <div id="sheet-preview">
+    <p class="preview-title">Sheets detected</p>
+    <div class="sheet-pills" id="sheet-pills"></div>
+  </div>
+
+  <!-- Options -->
+  <div class="options-grid">
+    <div class="field">
+      <label>Naming strategy</label>
+      <select id="naming">
+        <option value="safe">Safe (default)</option>
+        <option value="snake">Snake_case</option>
+        <option value="timestamp">Timestamped</option>
+        <option value="prefix">Prefixed</option>
+      </select>
+    </div>
+    <div class="field" id="prefix-field" style="display:none;">
+      <label>Prefix</label>
+      <input type="text" id="prefix" placeholder="e.g. export">
+      <span class="hint">Added before every filename</span>
+    </div>
+    <div class="field">
+      <label>Exclude sheets</label>
+      <input type="text" id="exclude" placeholder="Cover, Scratch, TOC">
+      <span class="hint">Comma-separated sheet names</span>
+    </div>
+    <div class="field">
+      <label>Filter by regex</label>
+      <input type="text" id="regex" placeholder="e.g. ^Q\d_\d{4}$">
+      <span class="hint">Include only matching sheets</span>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div id="error-banner"></div>
+
+  <!-- Split button -->
+  <button id="split-btn" disabled>Select a file to split</button>
+
+  <!-- Progress -->
+  <div id="progress-bar-wrap">
+    <div id="progress-bar"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="results-header">
+      <span class="results-title">Results</span>
+      <div class="results-stats">
+        <span class="stat stat-ok" id="stat-ok"></span>
+        <span class="stat stat-fail" id="stat-fail" style="display:none;"></span>
+      </div>
+    </div>
+    <div class="result-list" id="result-list"></div>
+    <a id="download-btn" href="#" download>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download all as ZIP
+    </a>
+  </div>
+
+</main>
+
+<script>
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const splitBtn = document.getElementById('split-btn');
+  const namingSelect = document.getElementById('naming');
+  const prefixField = document.getElementById('prefix-field');
+  let selectedFile = null;
+
+  // Drag & drop
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+
+  // Naming strategy toggle
+  namingSelect.addEventListener('change', () => {
+    prefixField.style.display = namingSelect.value === 'prefix' ? 'flex' : 'none';
+  });
+
+  function handleFile(file) {
+    if (!file.name.endsWith('.xlsx')) {
+      showError('Only .xlsx files are supported.');
+      return;
+    }
+    selectedFile = file;
+    document.getElementById('file-tag-name').textContent = file.name;
+    document.getElementById('file-tag').style.display = 'flex';
+    splitBtn.disabled = false;
+    splitBtn.textContent = 'Split  →  ' + file.name;
+    hideError();
+    previewSheets(file);
+  }
+
+  function previewSheets(file) {
+    const fd = new FormData();
+    fd.append('file', file);
+    fetch('/preview', { method: 'POST', body: fd })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) return;
+        const preview = document.getElementById('sheet-preview');
+        const pills = document.getElementById('sheet-pills');
+        pills.innerHTML = data.sheets.map(s =>
+          `<span class="sheet-pill">${s}</span>`
+        ).join('');
+        preview.style.display = 'block';
+      });
+  }
+
+  splitBtn.addEventListener('click', () => {
+    if (!selectedFile) return;
+
+    hideError();
+    document.getElementById('results').style.display = 'none';
+    splitBtn.disabled = true;
+    splitBtn.textContent = 'Splitting...';
+
+    const progressWrap = document.getElementById('progress-bar-wrap');
+    const progressBar = document.getElementById('progress-bar');
+    progressWrap.style.display = 'block';
+    progressBar.style.width = '30%';
+    setTimeout(() => progressBar.style.width = '70%', 300);
+
+    const fd = new FormData();
+    fd.append('file', selectedFile);
+    fd.append('naming', namingSelect.value);
+    fd.append('prefix', document.getElementById('prefix').value);
+    fd.append('exclude', document.getElementById('exclude').value);
+    fd.append('regex', document.getElementById('regex').value);
+
+    fetch('/split', { method: 'POST', body: fd })
+      .then(r => r.json())
+      .then(data => {
+        progressBar.style.width = '100%';
+        setTimeout(() => { progressWrap.style.display = 'none'; progressBar.style.width = '0%'; }, 400);
+
+        if (data.error) {
+          showError(data.error);
+          splitBtn.disabled = false;
+          splitBtn.textContent = 'Split  →  ' + selectedFile.name;
+          return;
+        }
+
+        showResults(data);
+        splitBtn.disabled = false;
+        splitBtn.textContent = 'Split again';
+      })
+      .catch(err => {
+        showError('Unexpected error: ' + err.message);
+        splitBtn.disabled = false;
+        splitBtn.textContent = 'Split  →  ' + selectedFile.name;
+        progressWrap.style.display = 'none';
+      });
+  });
+
+  function showResults(data) {
+    const results = document.getElementById('results');
+    const list = document.getElementById('result-list');
+    list.innerHTML = '';
+
+    data.results.forEach((r, i) => {
+      const row = document.createElement('div');
+      row.className = 'result-row';
+      row.style.animationDelay = (i * 60) + 'ms';
+      row.innerHTML = `
+        <div class="result-dot ${r.success ? 'result-dot-ok' : 'result-dot-fail'}"></div>
+        <span class="result-sheet">${r.sheet}</span>
+        ${r.success
+          ? `<span class="result-file">${r.file}</span>`
+          : `<span class="result-err">${r.error}</span>`
+        }
+      `;
+      list.appendChild(row);
+    });
+
+    document.getElementById('stat-ok').textContent = `${data.succeeded} saved`;
+    const failStat = document.getElementById('stat-fail');
+    if (data.failed > 0) {
+      failStat.textContent = `${data.failed} failed`;
+      failStat.style.display = 'inline';
+    } else {
+      failStat.style.display = 'none';
+    }
+
+    const dlBtn = document.getElementById('download-btn');
+    dlBtn.href = `/download/${data.zip}`;
+    dlBtn.download = data.zip;
+
+    results.style.display = 'block';
+  }
+
+  function showError(msg) {
+    const b = document.getElementById('error-banner');
+    b.textContent = '✗  ' + msg;
+    b.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error-banner').style.display = 'none';
+  }
+</script>
+</body>
+</html>

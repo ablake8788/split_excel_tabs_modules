@@ -1,0 +1,7 @@
+
+Flask app into a standalone .exe
+pip install pyinstaller
+##
+pyinstaller --onefile --add-data "templates;templates" --name "ExcelSplitter" app.py
+
+

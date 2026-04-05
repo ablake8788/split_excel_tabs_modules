@@ -1,0 +1,15 @@
+diff between import and from
+
+import — brings in the whole toolbox
+import os
+os.path.exists("file.txt")   # you must write os. every time
+##
+from ... import — picks one specific tool out of the toolbox
+
+from os.path import exists
+exists("file.txt")   # no need to write os.path. every time
+#######
+importfrom ... importGetsWhole moduleSpecific part onlyUsageMust
+prefix with module nameUse directly,
+no prefixMemoryLoads everythingLoads only what you
+needReadabilityClear where it came fromShorter to write

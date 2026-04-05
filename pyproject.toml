@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "excel-splitter"
+version = "1.0.0"
+description = "Split multi-tab Excel workbooks into separate .xlsx files."
+requires-python = ">=3.10"
+dependencies = ["openpyxl>=3.1"]
+
+[project.scripts]
+excel-splitter = "excel_splitter.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["excel_splitter*"]
